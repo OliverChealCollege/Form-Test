@@ -1,8 +1,8 @@
 # DataBase Form — Supabase login + survey
 
 A static HTML/CSS/JS site with a Supabase backend. Sign up → log in → answer a
-10-question college/course survey → an admin page shows every answer in an
-Excel-style table (with a CSV download).
+college/course survey → an admin page shows every answer in an Excel-style
+table (with a CSV download).
 
 ## Pages
 
@@ -14,7 +14,7 @@ Excel-style table (with a CSV download).
 | `admin.html`     | Admin-only results grid + CSV export.                     |
 | `script.js`      | Shared Supabase client + helpers.                         |
 | `login.js` / `signup.js` / `questions.js` / `admin.js` | Page logic.        |
-| `supabase/schema.sql` | Tables, trigger, Row Level Security, 10 questions.  |
+| `supabase/schema.sql` | Tables, trigger, Row Level Security, seed questions. |
 
 ## One-time Supabase setup
 
@@ -57,7 +57,11 @@ Then visit <http://localhost:8000>. (Any static server works.)
   A Postgres trigger (`handle_new_user`) copies `name`/`college` into the
   `profiles` table, so you never have to write that insert by hand.
 - `questions.html` reads the `questions` table and draws a fieldset per
-  question (`short_text`, `long_text`, `choice`, `rating`, `yes_no`).
+  question (`short_text`, `long_text`, `choice`, `rating`, `yes_no`, `number`,
+  `date`). The `validation` column adds an extra rule enforced in the browser:
+  `age` (whole number 1–100), `dob` (a real date, not in the future) and
+  `student_id` (`000` followed by exactly 5 digits). The age and date of birth
+  answers are checked against each other, so the two must agree.
 - Answers are upserted into `responses` on `(user_id, question_id)`, so
   re-submitting updates an answer instead of duplicating it.
 - Row Level Security means a normal user can only ever see their own answers;

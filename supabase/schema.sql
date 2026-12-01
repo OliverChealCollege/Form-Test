@@ -6,7 +6,7 @@
 --
 --  It creates:
 --     profiles   one row per signed-up user (name, college, role)
---     questions  the 10 survey questions
+--     questions  the survey questions
 --     responses  the answers each user submits
 --
 --  It also sets up Row Level Security (RLS) so:
@@ -31,19 +31,45 @@ create table if not exists public.profiles (
 );
 
 -- The survey questions. `kind` controls how the question is drawn:
---   short_text | long_text | choice | rating | yes_no
+--   short_text | long_text | choice | rating | yes_no | number | date
 -- `options` is a JSON array, only used by `choice`.
+-- `validation` names an extra rule enforced by the browser:
+--   age | dob | student_id
 create table if not exists public.questions (
-  id         int generated always as identity primary key,
-  position   int not null unique,
-  prompt     text not null,
-  kind       text not null default 'short_text'
-               check (kind in ('short_text', 'long_text', 'choice', 'rating', 'yes_no')),
-  options    jsonb,
-  required   boolean not null default true,
-  active     boolean not null default true,
-  created_at timestamptz not null default now()
+  id          int generated always as identity primary key,
+  position    int not null unique,
+  prompt      text not null,
+  kind        text not null default 'short_text'
+                check (kind in ('short_text','long_text','choice','rating','yes_no','number','date')),
+  options     jsonb,
+  validation  text,
+  required    boolean not null default true,
+  active      boolean not null default true,
+  created_at  timestamptz not null default now()
 );
+
+-- Upgrade an older `questions` table: add `validation`, and widen the
+-- `kind` check so it accepts the newer question types. (The DO block
+-- finds whatever the check constraint happens to be called.)
+alter table public.questions add column if not exists validation text;
+
+do $$
+declare c record;
+begin
+  for c in
+    select conname
+    from pg_constraint
+    where conrelid = 'public.questions'::regclass
+      and contype = 'check'
+      and pg_get_constraintdef(oid) like '%kind%'
+  loop
+    execute format('alter table public.questions drop constraint %I', c.conname);
+  end loop;
+end $$;
+
+alter table public.questions
+  add constraint questions_kind_check
+  check (kind in ('short_text','long_text','choice','rating','yes_no','number','date'));
 
 -- One row per (user, question) answer.
 -- The unique constraint lets us "upsert" so re-submitting updates an answer
@@ -170,7 +196,7 @@ create policy "responses_delete_admin" on public.responses
 
 
 -- ------------------------------------------------------------
--- 5. SEED: the 10 survey questions
+-- 5. SEED: the survey questions
 --    `on conflict (position) do nothing` makes this safe to re-run.
 -- ------------------------------------------------------------
 insert into public.questions (position, prompt, kind, options, required) values
@@ -186,6 +212,14 @@ insert into public.questions (position, prompt, kind, options, required) values
   (10, 'Would you recommend North Kent College to a friend?',           'yes_no',     null, true)
 on conflict (position) do nothing;
 
+-- Extra questions added later: age, date of birth and Student ID.
+-- `validation` links each one to a rule enforced by questions.js.
+insert into public.questions (position, prompt, kind, options, validation, required) values
+  (11, 'What is your age?',                                            'number',     null, 'age',        true),
+  (12, 'What is your date of birth?',                                  'date',       null, 'dob',        true),
+  (13, 'What is your Student ID?',                                     'short_text', null, 'student_id', true)
+on conflict (position) do nothing;
+
 
 -- ------------------------------------------------------------
 -- 6. MAKE YOURSELF AN ADMIN
@@ -194,3 +228,23 @@ on conflict (position) do nothing;
 -- ------------------------------------------------------------
 update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = '00072416@nkc.ac.uk');
+
+
+-- ------------------------------------------------------------
+-- 7. PRIVILEGES
+--    Supabase normally grants anon / authenticated / service_role
+--    access to tables in `public` automatically. On some projects
+--    that doesn't happen, and every role then gets:
+--        permission denied for table questions
+--    These explicit grants fix it, and the DEFAULT PRIVILEGES lines
+--    stop it happening to tables you create later.
+-- ------------------------------------------------------------
+grant usage on schema public to anon, authenticated, service_role;
+
+grant all on all tables in schema public to anon, authenticated, service_role;
+grant all on all sequences in schema public to anon, authenticated, service_role;
+
+alter default privileges in schema public
+  grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public
+  grant all on sequences to anon, authenticated, service_role;
