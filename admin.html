@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Istok+Web:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <title>Form Test - Admin results</title>
+</head>
+<body>
+    <main class="wide">
+        <div class="topbar">
+            <span class="topbar-title">College Survey — Results</span>
+            <div class="topbar-actions">
+                <a href="questions.html">Back to survey</a>
+                <button id="logout-btn" type="button">Log out</button>
+            </div>
+        </div>
+
+        <h1>Survey results</h1>
+        <p class="subtitle">An Excel-style grid of every answer. Download it as a CSV to open in Excel.</p>
+
+        <div id="admin-panel" hidden>
+            <div class="admin-controls">
+                <span id="result-count" class="muted"></span>
+                <button id="download-csv" type="button">Download CSV</button>
+            </div>
+            <div class="table-wrap">
+                <table id="results" class="results"></table>
+            </div>
+        </div>
+
+        <div id="access-denied" class="access-denied" hidden>
+            <h2>Access denied</h2>
+            <p>You need an administrator account to view the results.</p>
+            <p><a href="questions.html">Back to the survey</a></p>
+        </div>
+
+        <p id="admin-message" class="form-message" role="alert" hidden></p>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="script.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Netlify / build artefacts
+node_modules/
+.netlify/
